@@ -1,57 +1,60 @@
-![Header](header.png)
+![Banner Proyek](header.png.jpeg)
 
-# 🤖 ROS2 + ESP32 Posture Monitoring System
-**Project MK Robotika Medis**
+# 🤖 Sistem Pemantauan Postur Tubuh Berbasis ROS2 & ESP32
+**Tugas Mata Kuliah Robotika Medis**
 
-## 👥 Anggota Kelompok
-| Nama | NIM |
+## 👥 Tim Pengembang
+| Nama Lengkap | NIM |
 | :--- | :--- |
 | Bintang Putra Gunawan | 123430028 |
 | Aisyah Ratu Pratiwi | 123430106 |
 | Gusti Ayu Tegar Ikhtiari Emily | 12343038 |
 
-## 📌 Pendahuluan
-Sistem ini merupakan implementasi **ROS2 Jazzy** dengan integrasi **ESP32** dan sensor inersia **MPU-6050** sebagai perangkat *embedded* untuk memantau postur tubuh serta mendeteksi risiko jatuh secara *real-time*, yang disusun untuk memenuhi tugas mata kuliah **Robotika Medis**.
+---
 
-Dalam project ini:
-- **ESP32** berperan membaca data akselerometer dari sensor **MPU-6050** melalui komunikasi I2C (`Wire.h`, alamat `0x68`), menghitung sudut *pitch* dan *roll*, serta mengaktifkan **buzzer** (`GPIO 18`) apabila kemiringan melebihi ambang batas `45°`.
-- **Node Publisher (`mpu_publisher`)** pada Ubuntu (WSL) bertugas membaca data serial `pitch,roll` dari ESP32 melalui port `/dev/ttyUSB0` dan mem-publish data ke topic `/patient_posture` (`geometry_msgs/msg/Vector3`).
-- **Node Subscriber (`posture_subscriber`)** menerima data dari topic `/patient_posture`, mengklasifikasikan kondisi postur ke dalam 6 kategori, dan menampilkannya secara *real-time* di terminal.
+## 📌 Gambaran Umum
+Proyek ini mengintegrasikan **ESP32** dan sensor inersia **MPU-6050** dengan framework **ROS2 Jazzy** untuk memantau orientasi tubuh serta memberikan peringatan dini risiko jatuh secara *real-time*.
 
-Arsitektur 2-node *publisher–subscriber* ini memisahkan proses akuisisi data perangkat keras dari logika pemantauan sehingga sistem lebih modular dan mudah dikembangkan.
+Secara fungsional, sistem dibagi menjadi tiga lapisan utama:
+- **Perangkat Keras (ESP32 + MPU-6050 + Buzzer):** Membaca data akselerometer sumbu X, Y, dan Z langsung melalui komunikasi I2C (`Wire.h`, alamat `0x68`), mengonversinya menjadi sudut *pitch* dan *roll*, serta membunyikan buzzer pada `GPIO 18` apabila kemiringan melewati batas aman `45°`.
+- **Publisher Node (`mpu_publisher`):** Berjalan di Ubuntu (WSL2) untuk menangkap aliran data serial `pitch,roll` dari `/dev/ttyUSB0`, lalu mempublikasikannya ke topik `/patient_posture` bertipe `geometry_msgs/msg/Vector3`.
+- **Subscriber Node (`posture_subscriber`):** Berlangganan ke topik `/patient_posture`, mengelompokkan nilai sudut ke dalam kategori postur pasien, dan menampilkannya secara langsung pada terminal.
 
-## 🧩 Diagram Blok Sistem
-Diagram blok berikut menunjukkan arsitektur sistem **ROS2 + ESP32 Posture Monitoring System**, mulai dari sensor, mikrokontroler, jembatan USB ke WSL, hingga komunikasi dua node pada ROS2.
+Pemisahan antara akuisisi sensor dan pengolahan data lewat arsitektur *publisher–subscriber* ini membuat sistem lebih rapi, modular, dan gampang dikembangkan ke tahap selanjutnya (misalnya dashboard web atau log data pasien).
 
-![Diagram Blok Sistem](diagramblok.jpg)
+---
 
-## 🛠️ LANGKAH-LANGKAH PEMBUATAN SISTEM
+## 🧩 Arsitektur & Diagram Blok
+Diagram berikut menggambarkan alur data dari pembacaan sensor hingga klasifikasi status postur di terminal ROS2 melalui jembatan USB ke WSL2:
 
-### 1 — Persiapan Komponen
-| No | Komponen | Jumlah |
-| :---: | :--- | :---: |
-| 1 | ESP32 Dev Module | 1 |
-| 2 | Sensor MPU-6050 (I2C) | 1 |
-| 3 | Buzzer Aktif | 1 |
-| 4 | Breadboard | 1 |
-| 5 | Kabel jumper | Beberapa |
-| 6 | Kabel USB Data | 1 |
-| 7 | PC Windows + Ubuntu (WSL) + ROS2 Jazzy + `usbipd-win` | 1 |
+![Diagram Blok Sistem](diagramblok.png.jpeg)
 
-### 2 — Perakitan MPU-6050 & Buzzer dengan ESP32
-**Koneksi Pin**
-| Komponen | Pin Komponen | Pin ESP32 |
-| :--- | :---: | :---: |
-| MPU-6050 | VCC | 3.3V / VIN |
-| MPU-6050 | GND | GND |
-| MPU-6050 | SDA | GPIO 21 |
-| MPU-6050 | SCL | GPIO 22 |
-| Buzzer Aktif | Positif (+) | GPIO 18 |
-| Buzzer Aktif | Negatif (-) | GND |
+---
 
-**Program ESP32 (Arduino IDE)**
-```cpp
-#include <Wire.h>
+## 📊 Klasifikasi Status Postur
+Nilai sudut `pitch` dan `roll` yang diterima oleh *subscriber* diterjemahkan menjadi enam kondisi berikut:
+
+| Kondisi Sudut | Status yang Ditampilkan | Status Buzzer |
+| :--- | :--- | :---: |
+| `\|pitch\| > 45°` atau `\|roll\| > 45°` | PERINGATAN: KEMIRINGAN EKSTREM / RISIKO JATUH! | ON |
+| `roll > 20°` | Miring ke Kanan | OFF |
+| `roll < -20°` | Miring ke Kiri | OFF |
+| `pitch > 20°` | Membungkuk / Miring Depan | OFF |
+| `pitch < -20°` | Bersandar / Miring Belakang | OFF |
+| `-20° ≤ pitch, roll ≤ 20°` | Postur Normal (Tegak/Stabil) | OFF |
+
+---
+
+## 📂 Struktur Repositori
+```text
+posture-monitor-ros2/
+├── README.md
+├── header.jpeg
+├── diagramblok.jpeg
+├── output.mp4
+├── publisher_mpu.py
+└── subscriber_posture.py
+🛠️ Panduan Pembuatan & Menjalankan Sistem1 — Daftar Komponen & Perangkat LunakNoKomponen / PerangkatJumlah1ESP32 Dev Module12Sensor MPU-6050 (I2C)13Buzzer Aktif14Breadboard15Kabel jumperSecukupnya6Kabel USB Data17PC Windows + Ubuntu (WSL2) + ROS2 Jazzy + usbipd-win12 — Pengkabelan MPU-6050 & Buzzer ke ESP32KomponenPin KomponenPin ESP32MPU-6050VCC3.3V / VINMPU-6050GNDGNDMPU-6050SDAGPIO 21MPU-6050SCLGPIO 22Buzzer AktifPositif (+)GPIO 18Buzzer AktifNegatif (-)GND3 — Firmware ESP32 (Arduino IDE)Upload kode berikut ke ESP32. Sensor dibaca langsung melalui register I2C (Wire.h) agar lebih stabil tanpa bergantung pada validasi WHO_AM_I library eksternal.C++#include <Wire.h>
 
 #define MPU_ADDR 0x68
 #define BUZZER_PIN 18
@@ -106,37 +109,16 @@ void loop() {
 
   delay(200);
 }
-
-OUTPUT: angka pitch,roll dalam derajat via port serial (115200 baud). Setelah terverifikasi, tutup Serial Monitor agar port tidak terkunci.
-
-### 3 — Persiapan Koneksi USB ke Ubuntu (WSL)
-Jalankan di PowerShell Administrator (Windows) untuk meneruskan ESP32 ke WSL:
-usbipd list
+Catatan: Keluaran serial berupa format pitch,roll pada 115200 baud. Setelah angka terbaca dengan benar di Serial Monitor, tutup Serial Monitor supaya port tidak terkunci.4 — Menghubungkan USB ESP32 ke Ubuntu (WSL2)Buka PowerShell sebagai Administrator di Windows untuk meneruskan perangkat USB ESP32 ke WSL2:PowerShellusbipd list
 usbipd bind --busid 1-1
 usbipd attach --wsl --busid 1-1
-
-Lalu di Terminal Ubuntu (WSL), cek port dan berikan izin akses:
-ls /dev/ttyUSB* /dev/ttyACM*
+(Sesuaikan angka --busid dengan hasil usbipd list di komputer masing-masing).Selanjutnya, verifikasi port serial dan berikan izin akses di terminal Ubuntu (WSL2):Bashls /dev/ttyUSB* /dev/ttyACM*
 sudo chmod 666 /dev/ttyUSB0
-
-### 4 — Membuat Package ROS2
-source /opt/ros/jazzy/setup.bash
+5 — Pembuatan Workspace & Package ROS2Sebelum membangun workspace, panduan resmi penggunaan colcon pada ROS2 dapat dipelajari di:Dokumentasi Resmi ROS2 — Colcon TutorialSiapkan workspace dan buat package posture_monitor:Bashsource /opt/ros/jazzy/setup.bash
 mkdir -p ~/ros2_ws/src
 cd ~/ros2_ws/src
 ros2 pkg create posture_monitor --build-type ament_python --dependencies rclpy geometry_msgs
-
-Struktur direktori otomatis terbentuk:
-posture_monitor/
-  ├── package.xml
-  ├── setup.py
-  └── posture_monitor/
-       └── __init__.py
-
-### 5 — Pembuatan Publisher dan Subscriber
-Publisher: publisher_mpu.py
-
-Membaca data serial pitch,roll dari /dev/ttyUSB0 (ESP32) → mem-publish ke topic ROS2 /patient_posture.
-import rclpy
+6 — Kode Node Publisher & SubscriberTempatkan file publisher_mpu.py dan subscriber_posture.py di dalam folder ~/ros2_ws/src/posture_monitor/posture_monitor/.Publisher (publisher_mpu.py)Membaca data pitch,roll dari /dev/ttyUSB0 dan mengirimkannya ke topik /patient_posture:Pythonimport rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Vector3
 import serial
@@ -172,11 +154,7 @@ def main(args=None):
 
 if __name__ == '__main__':
     main()
-
-Subscriber: subscriber_posture.py
-
-Menerima data pitch dan roll, mengklasifikasikan status postur, dan menampilkannya di terminal.
-import rclpy
+Subscriber (subscriber_posture.py)Mendengarkan topik /patient_posture dan menampilkan status postur di terminal:Pythonimport rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Vector3
 
@@ -217,61 +195,21 @@ def main(args=None):
 
 if __name__ == '__main__':
     main()
-
-Note: Simpan kedua file di dalam folder posture_monitor/posture_monitor/:
-posture_monitor/
-  ├── package.xml
-  ├── setup.py
-  └── posture_monitor/
-       ├── __init__.py
-       ├── publisher_mpu.py
-       └── subscriber_posture.py
-
-### 6 — Instalasi Dependency & Konfigurasi setup.py
-Install pyserial:
-sudo apt install -y python3-serial
-
-Tambahkan 'pyserial' ke install_requires dan daftarkan kedua entry point di setup.py:
-install_requires=['setuptools', 'pyserial'],
+7 — Instalasi Dependensi, Konfigurasi setup.py, & BuildPasang pyserial:Bashsudo apt install -y python3-serial
+Sesuaikan bagian install_requires dan entry_points pada setup.py:Pythoninstall_requires=['setuptools', 'pyserial'],
 entry_points={
     'console_scripts': [
         'publisher_mpu = posture_monitor.publisher_mpu:main',
         'subscriber_posture = posture_monitor.subscriber_posture:main',
     ],
 },
-
-### 7 — Build Workspace ROS2
-cd ~/ros2_ws
+Lalu kompilasi package dengan colcon:Bashcd ~/ros2_ws
 colcon build --packages-select posture_monitor
 source install/setup.bash
-
-### 8 — Menjalankan Node
-Menjalankan Publisher (Terminal 1)
-ros2 run posture_monitor publisher_mpu
-
-Menjalankan Subscriber (Terminal 2 baru)
-source /opt/ros/jazzy/setup.bash
+8 — Menjalankan & Menguji SistemTerminal 1 — Jalankan PublisherBashros2 run posture_monitor publisher_mpu
+Terminal 2 — Jalankan SubscriberBashsource /opt/ros/jazzy/setup.bash
 source ~/ros2_ws/install/setup.bash
 ros2 run posture_monitor subscriber_posture
-
-Note: Lakukan berurutan. Terminal 2 akan menampilkan sudut Pitch, Roll, dan klasifikasi status postur secara real-time.
-
-### 9 — Menghentikan Node
-Tekan CTRL + C pada masing-masing terminal.
-
-Menutup terminal akan otomatis menghentikan node yang sedang berjalan.
-
-🎥 OUTPUT & VIDEO DEMONSTRASI SISTEM
-Video berikut menampilkan output sistem secara real-time, yang mencakup:
-
-Pembacaan sudut pitch dan roll oleh sensor MPU-6050
-
-Pengaktifan buzzer saat kemiringan melewati 45°
-
-Publisher ROS2 yang mem-publish data ke topic /patient_posture
-
-Subscriber ROS2 yang menampilkan klasifikasi status postur di terminal
-
-▶️ Video Output Sistem
-
-Klik di sini untuk melihat video output sistem
+Terminal 3 (Opsional) — Cek Topik Secara LangsungBashros2 topic list
+ros2 topic echo /patient_posture
+Untuk menghentikan node yang sedang berjalan, cukup tekan CTRL + C pada masing-masing terminal.🎥 Demonstrasi Output SistemRekaman berikut memperlihatkan proses kerja sistem secara langsung, meliputi:Pembacaan sudut pitch dan roll dari sensor MPU-6050Aktivasi buzzer di GPIO 18 ketika sudut kemiringan melampaui 45°Pengiriman data oleh node mpu_publisher ke topik /patient_postureKlasifikasi serta tampilan status postur secara real-time pada node posture_subscriber▶️ Tonton Video Demonstrasi Sistem (output.mp4)🚧 Kendala Umum & PenanganannyaSensor MPU-6050 Tidak Terbaca oleh Library Adafruit_MPU6050Penyebab: Validasi internal mpu.begin() menolak sensor meskipun pemindaian I2C pada alamat 0x68 merespons normal.Penanganan: Komunikasi dilakukan langsung melalui register akselerometer (0x3B) dan register daya (0x6B) menggunakan Wire.h.Port Serial Terkunci & Tidak Terbaca di WSL2Penyebab: Serial Monitor Arduino IDE masih aktif sehingga menahan akses port USB, atau WSL2 belum diberi izin baca/tulis pada /dev/ttyUSB0.Penanganan: Tutup Serial Monitor terlebih dahulu, jalankan usbipd attach --wsl --busid 1-1 di PowerShell Administrator, lalu eksekusi sudo chmod 666 /dev/ttyUSB0 di Ubuntu.Device USB Berubah Saat Kabel Dicabut-PasangPenyebab: Nomor busid pada usbipd atau nama port (/dev/ttyUSBx) dapat berubah setelah kabel dilepas.Penanganan: Periksa ulang dengan usbipd list di Windows dan ls /dev/ttyUSB* di Ubuntu sebelum menjalankan node publisher.📚 ReferensiROS2 Colcon Tutorial💬 Diskusi & MasukanApabila ada pertanyaan, saran pengembangan, atau menemukan bug, silakan buat issue langsung pada repositori ini.✨ Terima kasih sudah berkunjung! ✨
