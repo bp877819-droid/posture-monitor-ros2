@@ -314,7 +314,7 @@ Rekaman berikut memperlihatkan proses kerja sistem secara langsung, meliputi:
 - Pengiriman data oleh node `mpu_publisher` ke topik `/patient_posture`
 - Klasifikasi serta tampilan status postur secara *real-time* pada node `posture_subscriber`
 
-▶️ **[Tonton Video Demonstrasi Sistem (https://drive.google.com/drive/folders/1zq1zghfA0DlJKg4QOG5pPGnVHmkQJGBy)](https://drive.google.com/drive/folders/1zq1zghfA0DlJKg4QOG5pPGnVHmkQJGBy)**
+▶️ **[Hasil Percobaan](https://drive.google.com/drive/folders/1zq1zghfA0DlJKg4QOG5pPGnVHmkQJGBy)**
 
 ---
 
