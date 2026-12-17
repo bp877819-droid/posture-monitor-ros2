@@ -25,7 +25,7 @@ Dalam project ini:
 ## 🧩 Diagram Blok Sistem
 Diagram blok berikut menunjukkan alur kerja sistem **ROS2 + ESP32 Posture Monitoring System**, mulai dari akuisisi sensor MPU-6050, pemrosesan di ESP32, penerusan serial via `usbipd`, hingga komunikasi dua node pada ROS2.
 
-![Diagram Blok Sistem](diagramblok.jpg)
+![Diagram Blok Sistem](diagramblok.png)
 
 ---
 
