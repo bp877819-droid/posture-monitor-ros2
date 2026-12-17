@@ -7,8 +7,8 @@
 | Nama | NIM |
 | :--- | :--- |
 | Bintang Putra Gunawan | 123430028 |
-| [Nama Anggota 2] | [NIM] |
-| [Nama Anggota 3] | [NIM] |
+| Aisyah Ratu Pratiwi | 123430106 |
+| Gusti Ayu Tegar Ikhtiari Emily | 123430038 |
 
 ---
 
