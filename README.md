@@ -59,7 +59,7 @@ Menggunakan pustaka `Wire.h` secara langsung pada alamat `0x68` (register `PWR_M
 #include <Wire.h>
 
 #define MPU_ADDR 0x68
-#define BUZZER_PIN 13
+#define BUZZER_PIN 18
 #define TILT_THRESHOLD 45.0
 
 void setup() {
@@ -70,15 +70,17 @@ void setup() {
   digitalWrite(BUZZER_PIN, LOW);
 
   Wire.begin(21, 22);
+  // Bangunkan MPU-6050 dari mode sleep
   Wire.beginTransmission(MPU_ADDR);
-  Wire.write(0x6B);
-  Wire.write(0x00);
+  Wire.write(0x6B); // Register PWR_MGMT_1
+  Wire.write(0x00); // Wake up
   Wire.endTransmission(true);
 
   Serial.println("MPU-6050 siap!");
 }
 
 void loop() {
+  // Baca 6 byte data accelerometer (ACCEL_XOUT_H sampai ACCEL_ZOUT_L)
   Wire.beginTransmission(MPU_ADDR);
   Wire.write(0x3B);
   Wire.endTransmission(false);
@@ -88,10 +90,12 @@ void loop() {
   int16_t rawAy = Wire.read() << 8 | Wire.read();
   int16_t rawAz = Wire.read() << 8 | Wire.read();
 
+  // Konversi ke satuan g (default skala ±2g = 16384 LSB/g)
   float ax = rawAx / 16384.0;
   float ay = rawAy / 16384.0;
   float az = rawAz / 16384.0;
 
+  // Hitung Pitch dan Roll (derajat)
   float pitch = atan2(ay, sqrt(ax * ax + az * az)) * 180.0 / PI;
   float roll  = atan2(-ax, az) * 180.0 / PI;
 
