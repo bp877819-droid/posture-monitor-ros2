@@ -8,7 +8,7 @@
 | :--- | :--- |
 | Bintang Putra Gunawan | 123430028 |
 | Aisyah Ratu Pratiwi | 123430106 |
-| Gusti Ayu Tegar Ikhtiari Emily | 12343038 |
+| Gusti Ayu Tegar Ikhtiari Emily | 123430038 |
 
 ---
 
