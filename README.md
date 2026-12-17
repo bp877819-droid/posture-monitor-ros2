@@ -20,7 +20,7 @@ Secara fungsional, sistem dibagi menjadi tiga lapisan utama:
 - **Publisher Node (`mpu_publisher`):** Berjalan di Ubuntu (WSL2) untuk menangkap aliran data serial `pitch,roll` dari `/dev/ttyUSB0`, lalu mempublikasikannya ke topik `/patient_posture` bertipe `geometry_msgs/msg/Vector3`.
 - **Subscriber Node (`posture_subscriber`):** Berlangganan ke topik `/patient_posture`, mengelompokkan nilai sudut ke dalam kategori postur pasien, dan menampilkannya secara langsung pada terminal.
 
-Pemisahan antara akuisisi sensor dan pengolahan data lewat arsitektur *publisher–subscriber* ini membuat sistem lebih rapi, modular, dan gampang dikembangkan ke tahap selanjutnya (misalnya dashboard web atau log data pasien).
+Pemisahan antara akuisisi sensor dan pengolahan data lewat arsitektur *publisher–subscriber* ini membuat sistem lebih rapi, modular, dan mudah dikembangkan ke tahap selanjutnya (misalnya dashboard web atau pencatatan data pasien).
 
 ---
 
@@ -54,7 +54,38 @@ posture-monitor-ros2/
 ├── output.mp4
 ├── publisher_mpu.py
 └── subscriber_posture.py
-🛠️ Panduan Pembuatan & Menjalankan Sistem1 — Daftar Komponen & Perangkat LunakNoKomponen / PerangkatJumlah1ESP32 Dev Module12Sensor MPU-6050 (I2C)13Buzzer Aktif14Breadboard15Kabel jumperSecukupnya6Kabel USB Data17PC Windows + Ubuntu (WSL2) + ROS2 Jazzy + usbipd-win12 — Pengkabelan MPU-6050 & Buzzer ke ESP32KomponenPin KomponenPin ESP32MPU-6050VCC3.3V / VINMPU-6050GNDGNDMPU-6050SDAGPIO 21MPU-6050SCLGPIO 22Buzzer AktifPositif (+)GPIO 18Buzzer AktifNegatif (-)GND3 — Firmware ESP32 (Arduino IDE)Upload kode berikut ke ESP32. Sensor dibaca langsung melalui register I2C (Wire.h) agar lebih stabil tanpa bergantung pada validasi WHO_AM_I library eksternal.C++#include <Wire.h>
+```
+
+---
+
+## 🛠️ Panduan Pembuatan & Menjalankan Sistem
+
+### 1 — Daftar Komponen & Perangkat Lunak
+| No | Komponen / Perangkat | Jumlah |
+| :---: | :--- | :---: |
+| 1 | ESP32 Dev Module | 1 |
+| 2 | Sensor MPU-6050 (I2C) | 1 |
+| 3 | Buzzer Aktif | 1 |
+| 4 | Breadboard | 1 |
+| 5 | Kabel jumper | Secukupnya |
+| 6 | Kabel USB Data | 1 |
+| 7 | PC Windows + Ubuntu (WSL2) + ROS2 Jazzy + `usbipd-win` | 1 |
+
+### 2 — Pengkabelan MPU-6050 & Buzzer ke ESP32
+| Komponen | Pin Komponen | Pin ESP32 |
+| :--- | :---: | :---: |
+| MPU-6050 | VCC | 3.3V / VIN |
+| MPU-6050 | GND | GND |
+| MPU-6050 | SDA | GPIO 21 |
+| MPU-6050 | SCL | GPIO 22 |
+| Buzzer Aktif | Positif (+) | GPIO 18 |
+| Buzzer Aktif | Negatif (-) | GND |
+
+### 3 — Firmware ESP32 (Arduino IDE)
+Upload kode berikut ke ESP32. Sensor dibaca langsung melalui register I2C (`Wire.h`) agar lebih stabil tanpa bergantung pada validasi `WHO_AM_I` library eksternal.
+
+```cpp
+#include <Wire.h>
 
 #define MPU_ADDR 0x68
 #define BUZZER_PIN 18
@@ -109,16 +140,43 @@ void loop() {
 
   delay(200);
 }
-Catatan: Keluaran serial berupa format pitch,roll pada 115200 baud. Setelah angka terbaca dengan benar di Serial Monitor, tutup Serial Monitor supaya port tidak terkunci.4 — Menghubungkan USB ESP32 ke Ubuntu (WSL2)Buka PowerShell sebagai Administrator di Windows untuk meneruskan perangkat USB ESP32 ke WSL2:PowerShellusbipd list
+```
+> **Catatan:** Keluaran serial berupa format `pitch,roll` pada **115200 baud**. Setelah angka terbaca dengan benar di Serial Monitor, **tutup Serial Monitor** supaya port tidak terkunci.
+
+### 4 — Menghubungkan USB ESP32 ke Ubuntu (WSL2)
+Buka **PowerShell sebagai Administrator** di Windows untuk meneruskan perangkat USB ESP32 ke WSL2:
+```powershell
+usbipd list
 usbipd bind --busid 1-1
 usbipd attach --wsl --busid 1-1
-(Sesuaikan angka --busid dengan hasil usbipd list di komputer masing-masing).Selanjutnya, verifikasi port serial dan berikan izin akses di terminal Ubuntu (WSL2):Bashls /dev/ttyUSB* /dev/ttyACM*
+```
+*(Sesuaikan angka `--busid` dengan hasil `usbipd list` di komputer masing-masing).*
+
+Selanjutnya, verifikasi port serial dan berikan izin akses di terminal **Ubuntu (WSL2)**:
+```bash
+ls /dev/ttyUSB* /dev/ttyACM*
 sudo chmod 666 /dev/ttyUSB0
-5 — Pembuatan Workspace & Package ROS2Sebelum membangun workspace, panduan resmi penggunaan colcon pada ROS2 dapat dipelajari di:Dokumentasi Resmi ROS2 — Colcon TutorialSiapkan workspace dan buat package posture_monitor:Bashsource /opt/ros/jazzy/setup.bash
+```
+
+### 5 — Pembuatan Workspace & Package ROS2
+Sebelum membangun workspace, panduan resmi penggunaan `colcon` pada ROS2 dapat dipelajari di:
+- [Dokumentasi Resmi ROS2 — Colcon Tutorial](https://docs.ros.org/en/lyrical/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html)
+
+Siapkan workspace dan buat package `posture_monitor`:
+```bash
+source /opt/ros/jazzy/setup.bash
 mkdir -p ~/ros2_ws/src
 cd ~/ros2_ws/src
 ros2 pkg create posture_monitor --build-type ament_python --dependencies rclpy geometry_msgs
-6 — Kode Node Publisher & SubscriberTempatkan file publisher_mpu.py dan subscriber_posture.py di dalam folder ~/ros2_ws/src/posture_monitor/posture_monitor/.Publisher (publisher_mpu.py)Membaca data pitch,roll dari /dev/ttyUSB0 dan mengirimkannya ke topik /patient_posture:Pythonimport rclpy
+```
+
+### 6 — Kode Node Publisher & Subscriber
+Tempatkan file `publisher_mpu.py` dan `subscriber_posture.py` di dalam folder `~/ros2_ws/src/posture_monitor/posture_monitor/`.
+
+#### Publisher (`publisher_mpu.py`)
+Membaca data `pitch,roll` dari `/dev/ttyUSB0` dan mengirimkannya ke topik `/patient_posture`:
+```python
+import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Vector3
 import serial
@@ -154,7 +212,12 @@ def main(args=None):
 
 if __name__ == '__main__':
     main()
-Subscriber (subscriber_posture.py)Mendengarkan topik /patient_posture dan menampilkan status postur di terminal:Pythonimport rclpy
+```
+
+#### Subscriber (`subscriber_posture.py`)
+Mendengarkan topik `/patient_posture` dan menampilkan status postur di terminal:
+```python
+import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Vector3
 
@@ -195,21 +258,85 @@ def main(args=None):
 
 if __name__ == '__main__':
     main()
-7 — Instalasi Dependensi, Konfigurasi setup.py, & BuildPasang pyserial:Bashsudo apt install -y python3-serial
-Sesuaikan bagian install_requires dan entry_points pada setup.py:Pythoninstall_requires=['setuptools', 'pyserial'],
+```
+
+### 7 — Instalasi Dependensi, Konfigurasi `setup.py`, & Build
+Pasang `pyserial`:
+```bash
+sudo apt install -y python3-serial
+```
+
+Sesuaikan bagian `install_requires` dan `entry_points` pada `setup.py`:
+```python
+install_requires=['setuptools', 'pyserial'],
 entry_points={
     'console_scripts': [
         'publisher_mpu = posture_monitor.publisher_mpu:main',
         'subscriber_posture = posture_monitor.subscriber_posture:main',
     ],
 },
-Lalu kompilasi package dengan colcon:Bashcd ~/ros2_ws
+```
+
+Lalu kompilasi package dengan `colcon`:
+```bash
+cd ~/ros2_ws
 colcon build --packages-select posture_monitor
 source install/setup.bash
-8 — Menjalankan & Menguji SistemTerminal 1 — Jalankan PublisherBashros2 run posture_monitor publisher_mpu
-Terminal 2 — Jalankan SubscriberBashsource /opt/ros/jazzy/setup.bash
+```
+
+### 8 — Menjalankan & Menguji Sistem
+**Terminal 1 — Jalankan Publisher**
+```bash
+ros2 run posture_monitor publisher_mpu
+```
+
+**Terminal 2 — Jalankan Subscriber**
+```bash
+source /opt/ros/jazzy/setup.bash
 source ~/ros2_ws/install/setup.bash
 ros2 run posture_monitor subscriber_posture
-Terminal 3 (Opsional) — Cek Topik Secara LangsungBashros2 topic list
+```
+
+**Terminal 3 (Opsional) — Cek Topik Secara Langsung**
+```bash
+ros2 topic list
 ros2 topic echo /patient_posture
-Untuk menghentikan node yang sedang berjalan, cukup tekan CTRL + C pada masing-masing terminal.🎥 Demonstrasi Output SistemRekaman berikut memperlihatkan proses kerja sistem secara langsung, meliputi:Pembacaan sudut pitch dan roll dari sensor MPU-6050Aktivasi buzzer di GPIO 18 ketika sudut kemiringan melampaui 45°Pengiriman data oleh node mpu_publisher ke topik /patient_postureKlasifikasi serta tampilan status postur secara real-time pada node posture_subscriber▶️ Tonton Video Demonstrasi Sistem (output.mp4)🚧 Kendala Umum & PenanganannyaSensor MPU-6050 Tidak Terbaca oleh Library Adafruit_MPU6050Penyebab: Validasi internal mpu.begin() menolak sensor meskipun pemindaian I2C pada alamat 0x68 merespons normal.Penanganan: Komunikasi dilakukan langsung melalui register akselerometer (0x3B) dan register daya (0x6B) menggunakan Wire.h.Port Serial Terkunci & Tidak Terbaca di WSL2Penyebab: Serial Monitor Arduino IDE masih aktif sehingga menahan akses port USB, atau WSL2 belum diberi izin baca/tulis pada /dev/ttyUSB0.Penanganan: Tutup Serial Monitor terlebih dahulu, jalankan usbipd attach --wsl --busid 1-1 di PowerShell Administrator, lalu eksekusi sudo chmod 666 /dev/ttyUSB0 di Ubuntu.Device USB Berubah Saat Kabel Dicabut-PasangPenyebab: Nomor busid pada usbipd atau nama port (/dev/ttyUSBx) dapat berubah setelah kabel dilepas.Penanganan: Periksa ulang dengan usbipd list di Windows dan ls /dev/ttyUSB* di Ubuntu sebelum menjalankan node publisher.📚 ReferensiROS2 Colcon Tutorial💬 Diskusi & MasukanApabila ada pertanyaan, saran pengembangan, atau menemukan bug, silakan buat issue langsung pada repositori ini.✨ Terima kasih sudah berkunjung! ✨
+```
+
+Untuk menghentikan node yang sedang berjalan, cukup tekan **`CTRL + C`** pada masing-masing terminal.
+
+---
+
+## 🎥 Demonstrasi Output Sistem
+Rekaman berikut memperlihatkan proses kerja sistem secara langsung, meliputi:
+- Pembacaan sudut *pitch* dan *roll* dari sensor MPU-6050
+- Aktivasi buzzer di `GPIO 18` ketika sudut kemiringan melampaui `45°`
+- Pengiriman data oleh node `mpu_publisher` ke topik `/patient_posture`
+- Klasifikasi serta tampilan status postur secara *real-time* pada node `posture_subscriber`
+
+▶️ **[Tonton Video Demonstrasi Sistem (output.mp4)](output.mp4)**
+
+---
+
+## 🚧 Kendala Umum & Penanganannya
+1. **Sensor MPU-6050 Tidak Terbaca oleh Library `Adafruit_MPU6050`**
+   - *Penyebab:* Validasi internal `mpu.begin()` menolak sensor meskipun pemindaian I2C pada alamat `0x68` merespons normal.
+   - *Penanganan:* Komunikasi dilakukan langsung melalui register akselerometer (`0x3B`) dan register daya (`0x6B`) menggunakan `Wire.h`.
+
+2. **Port Serial Terkunci & Tidak Terbaca di WSL2**
+   - *Penyebab:* Serial Monitor Arduino IDE masih aktif sehingga menahan akses port USB, atau WSL2 belum diberi izin baca/tulis pada `/dev/ttyUSB0`.
+   - *Penanganan:* Tutup Serial Monitor terlebih dahulu, jalankan `usbipd attach --wsl --busid 1-1` di PowerShell Administrator, lalu eksekusi `sudo chmod 666 /dev/ttyUSB0` di Ubuntu.
+
+3. **Device USB Berubah Saat Kabel Dicabut-Pasang**
+   - *Penyebab:* Nomor *busid* pada `usbipd` atau nama port (`/dev/ttyUSBx`) dapat berubah setelah kabel dilepas.
+   - *Penanganan:* Periksa ulang dengan `usbipd list` di Windows dan `ls /dev/ttyUSB*` di Ubuntu sebelum menjalankan node publisher.
+
+---
+
+## 📚 Referensi
+- [ROS2 Colcon Tutorial](https://docs.ros.org/en/lyrical/ROS-Framework/client-libraries/Working-with-Client-Libraries/Colcon-Tutorial.html)
+
+## 💬 Diskusi & Masukan
+Apabila ada pertanyaan, saran pengembangan, atau menemukan bug, silakan buat *issue* langsung pada repositori ini.
+
+✨ **Terima kasih sudah berkunjung!** ✨
